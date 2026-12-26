@@ -26,7 +26,7 @@ jobs:
           android {
             namespace 'com.pasidhu.walls'
             compileSdk 34
-            defaultConfig { applicationId 'com.pasidhu.walls'; minSdk 29; targetSdk 34; versionCode 2; versionName '2.0' }
+            defaultConfig { applicationId 'com.pasidhu.walls'; minSdk 29; targetSdk 34; versionCode 3; versionName '3.0' }
           }
           EOF
           cat > app/src/main/res/drawable/ic_launcher.xml <<'EOF'
@@ -64,11 +64,11 @@ jobs:
           import java.util.*;
           import java.util.concurrent.*;
           public class MainActivity extends Activity {
-            GridView grid; TextView status; Button selected;
+            GridView grid; TextView status; Button selected; Ad adapter;
             ArrayList<String> thumbs=new ArrayList<>(), fulls=new ArrayList<>();
             ExecutorService ex=Executors.newFixedThreadPool(6);
             Handler h=new Handler(Looper.getMainLooper());
-            Bitmap current;
+            Bitmap current; String[] cur; int page=1; boolean loading=false;
             String[][] C={{"🔥 All","dark","111"},{"🌑 Dark","dark","100"},{"🎌 Anime","anime","010"},{"🚗 Cars","car","100"},{"🌿 Nature","nature","100"},{"⚫ AMOLED","amoled black","100"},{"🌌 Space","space galaxy","100"},{"💜 Neon","neon","100"},{"🦸 Marvel","marvel","100"},{"⚽ Football","football","100"}};
             protected void onCreate(Bundle b){super.onCreate(b);showHome();load(C[0],null);}
             int dp(int v){return (int)(v*getResources().getDisplayMetrics().density);}
@@ -87,23 +87,34 @@ jobs:
               LinearLayout cats=new LinearLayout(this);cats.setPadding(dp(12),dp(4),dp(12),dp(10));
               for(String[] c:C){Button btn=new Button(this);btn.setText(c[0]);btn.setTextColor(Color.WHITE);btn.setAllCaps(false);btn.setBackground(round(0xFF1E1E1E,30));
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(44));lp.setMargins(dp(4),0,dp(4),0);btn.setLayoutParams(lp);
-                btn.setOnClickListener(v->load(c,btn));cats.addView(btn);if(selected==null)selected=btn;}
+                btn.setOnClickListener(v->load(c,btn));cats.addView(btn);if(selected==null){selected=btn;selected.setBackground(round(0xFF00E676,30));selected.setTextColor(Color.BLACK);}}
               hs.addView(cats);root.addView(hs);
               status=new TextView(this);status.setTextColor(0xFF9E9E9E);status.setTextSize(13);status.setPadding(dp(18),0,dp(18),dp(6));root.addView(status);
               grid=new GridView(this);grid.setNumColumns(2);grid.setHorizontalSpacing(dp(10));grid.setVerticalSpacing(dp(10));grid.setPadding(dp(14),0,dp(14),dp(14));grid.setClipToPadding(false);
+              adapter=new Ad();grid.setAdapter(adapter);
               grid.setOnItemClickListener((p,v,i,id)->showPreview(fulls.get(i)));
+              grid.setOnScrollListener(new AbsListView.OnScrollListener(){
+                public void onScrollStateChanged(AbsListView v,int s){}
+                public void onScroll(AbsListView v,int first,int vis,int total){if(total>0&&first+vis>=total-4)fetch();}
+              });
               root.addView(grid);setContentView(root);
             }
             void load(String[] c,Button btn){
-              if(btn!=null){if(selected!=null){selected.setBackground(round(0xFF1E1E1E,30));selected.setTextColor(Color.WHITE);}selected=btn;selected.setBackground(round(0xFF00E676,30));selected.setTextColor(Color.BLACK);}
+              if(btn!=null&&btn!=selected){selected.setBackground(round(0xFF1E1E1E,30));selected.setTextColor(Color.WHITE);selected=btn;selected.setBackground(round(0xFF00E676,30));selected.setTextColor(Color.BLACK);}
+              cur=c;page=1;loading=false;thumbs.clear();fulls.clear();adapter.notifyDataSetChanged();
               status.setText("⏳ "+c[0]+" wallpapers load වෙනවා...");
-              thumbs.clear();fulls.clear();grid.setAdapter(null);
+              fetch();
+            }
+            void fetch(){
+              if(loading||cur==null)return;loading=true;final int pg=page;final String[] c=cur;
               ex.execute(()->{try{
-                String u="https://wallhaven.cc/api/v1/search?q="+URLEncoder.encode(c[1],"UTF-8")+"&categories="+c[2]+"&purity=100&sorting=favorites&ratios=portrait";
+                String u="https://wallhaven.cc/api/v1/search?q="+URLEncoder.encode(c[1],"UTF-8")+"&categories="+c[2]+"&purity=100&sorting=favorites&ratios=portrait&page="+pg;
                 JSONArray a=new JSONObject(read(u)).getJSONArray("data");
-                for(int i=0;i<a.length();i++){JSONObject o=a.getJSONObject(i);thumbs.add(o.getJSONObject("thumbs").getString("large"));fulls.add(o.getString("path"));}
-                h.post(()->{grid.setAdapter(new Ad());status.setText(thumbs.size()+" wallpapers • එකක් ඔබලා set කරපන් 👇");});
-              }catch(Exception e){h.post(()->status.setText("❌ Error: "+e.getMessage()+" (internet check කරපන්)"));}});
+                ArrayList<String> nt=new ArrayList<>(),nf=new ArrayList<>();
+                for(int i=0;i<a.length();i++){JSONObject o=a.getJSONObject(i);nt.add(o.getJSONObject("thumbs").getString("large"));nf.add(o.getString("path"));}
+                h.post(()->{if(c!=cur)return;thumbs.addAll(nt);fulls.addAll(nf);adapter.notifyDataSetChanged();page=pg+1;loading=false;
+                  status.setText(thumbs.size()+" wallpapers • යටට scroll කරපන්, තව එනවා 👇");});
+              }catch(Exception e){h.post(()->{loading=false;status.setText("❌ Error: "+e.getMessage());});}});
             }
             String read(String u)throws Exception{HttpURLConnection cn=(HttpURLConnection)new URL(u).openConnection();cn.setRequestProperty("User-Agent","Mozilla/5.0");cn.setConnectTimeout(15000);BufferedReader r=new BufferedReader(new InputStreamReader(cn.getInputStream()));StringBuilder sb=new StringBuilder();String l;while((l=r.readLine())!=null)sb.append(l);return sb.toString();}
             Bitmap bmp(String u,int w){try{HttpURLConnection cn=(HttpURLConnection)new URL(u).openConnection();cn.setRequestProperty("User-Agent","Mozilla/5.0");byte[] data=cn.getInputStream().readAllBytes();BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(data,0,data.length,o);int s=1;while(o.outWidth/(s*2)>=w)s*=2;o.inJustDecodeBounds=false;o.inSampleSize=s;return BitmapFactory.decodeByteArray(data,0,data.length,o);}catch(Exception e){return null;}}
@@ -125,7 +136,7 @@ jobs:
               String[] names={"⬅ Back","🖼 Set","⬇ Download"};
               for(String n:names){Button btn=new Button(this);btn.setText(n);btn.setAllCaps(false);btn.setTypeface(null,Typeface.BOLD);btn.setTextColor(Color.BLACK);btn.setBackground(round(0xFF00E676,30));
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(54),1);lp.setMargins(dp(4),0,dp(4),0);btn.setLayoutParams(lp);
-                btn.setOnClickListener(v->{if(n.contains("Back")){showHome();grid.setAdapter(new Ad());status.setText(thumbs.size()+" wallpapers 👇");}
+                btn.setOnClickListener(v->{if(n.contains("Back")){showHome();status.setText(thumbs.size()+" wallpapers 👇");}
                   else if(current==null)Toast.makeText(this,"පොඩ්ඩක් ඉඳපන්, load වෙනවා...",Toast.LENGTH_SHORT).show();
                   else if(n.contains("Download"))save();else setWall();});
                 bar.addView(btn);}
