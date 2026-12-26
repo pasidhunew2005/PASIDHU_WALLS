@@ -26,7 +26,7 @@ jobs:
           android {
             namespace 'com.pasidhu.walls'
             compileSdk 34
-            defaultConfig { applicationId 'com.pasidhu.walls'; minSdk 29; targetSdk 34; versionCode 3; versionName '3.0' }
+            defaultConfig { applicationId 'com.pasidhu.walls'; minSdk 29; targetSdk 34; versionCode 5; versionName '5.0' }
           }
           EOF
           cat > app/src/main/res/drawable/ic_launcher.xml <<'EOF'
@@ -69,7 +69,18 @@ jobs:
             ExecutorService ex=Executors.newFixedThreadPool(6);
             Handler h=new Handler(Looper.getMainLooper());
             Bitmap current; String[] cur; int page=1; boolean loading=false;
-            String[][] C={{"🔥 All","dark","111"},{"🌑 Dark","dark","100"},{"🎌 Anime","anime","010"},{"🚗 Cars","car","100"},{"🌿 Nature","nature","100"},{"⚫ AMOLED","amoled black","100"},{"🌌 Space","space galaxy","100"},{"💜 Neon","neon","100"},{"🦸 Marvel","marvel","100"},{"⚽ Football","football","100"}};
+            String[] BAN={"woman","women","girl","girls","female","model","portrait","people","person","face","cosplay","anime girls","dress","skirt","bikini","lingerie","sexy","actress","singer","k-pop","idol"};
+            String[][] C={
+              {"🔥 All","+dark -anime -woman -girl","100"},
+              {"🌑 Dark","+dark +black -anime -woman -girl","100"},
+              {"🎌 Anime","anime","010"},
+              {"🚗 Cars","+car -anime -woman","100"},
+              {"🌿 Nature","+landscape -anime -woman -girl -people","100"},
+              {"⚫ AMOLED","+amoled -anime -woman -girl","100"},
+              {"🌌 Space","+galaxy -anime -woman","100"},
+              {"💜 Neon","+neon -anime -woman -girl","100"},
+              {"🦸 Marvel","+marvel -anime","100"},
+              {"⚽ Football","+football -anime","100"}};
             protected void onCreate(Bundle b){super.onCreate(b);showHome();load(C[0],null);}
             int dp(int v){return (int)(v*getResources().getDisplayMetrics().density);}
             GradientDrawable round(int color,int r){GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(dp(r));return g;}
@@ -105,14 +116,34 @@ jobs:
               status.setText("⏳ "+c[0]+" wallpapers load වෙනවා...");
               fetch();
             }
+            boolean banned(String id){
+              try{
+                JSONArray tags=new JSONObject(read("https://wallhaven.cc/api/v1/w/"+id)).getJSONObject("data").getJSONArray("tags");
+                for(int i=0;i<tags.length();i++){
+                  String n=tags.getJSONObject(i).getString("name").toLowerCase();
+                  for(String b:BAN)if(n.equals(b)||n.contains(b))return true;
+                }
+              }catch(Exception e){}
+              return false;
+            }
             void fetch(){
               if(loading||cur==null)return;loading=true;final int pg=page;final String[] c=cur;
               ex.execute(()->{try{
-                String u="https://wallhaven.cc/api/v1/search?q="+URLEncoder.encode(c[1],"UTF-8")+"&categories="+c[2]+"&purity=100&sorting=favorites&ratios=portrait&page="+pg;
-                JSONArray a=new JSONObject(read(u)).getJSONArray("data");
                 ArrayList<String> nt=new ArrayList<>(),nf=new ArrayList<>();
-                for(int i=0;i<a.length();i++){JSONObject o=a.getJSONObject(i);nt.add(o.getJSONObject("thumbs").getString("large"));nf.add(o.getString("path"));}
-                h.post(()->{if(c!=cur)return;thumbs.addAll(nt);fulls.addAll(nf);adapter.notifyDataSetChanged();page=pg+1;loading=false;
+                int used=0;
+                while(nt.size()<24&&used<3){
+                  String u="https://wallhaven.cc/api/v1/search?q="+URLEncoder.encode(c[1],"UTF-8")+"&categories="+c[2]+"&purity=100&sorting=favorites&ratios=portrait&page="+(pg+used);
+                  JSONArray a=new JSONObject(read(u)).getJSONArray("data");
+                  used++;
+                  if(a.length()==0)break;
+                  for(int i=0;i<a.length()&&nt.size()<24;i++){
+                    JSONObject o=a.getJSONObject(i);
+                    if(!c[0].contains("Anime")&&banned(o.getString("id")))continue;
+                    nt.add(o.getJSONObject("thumbs").getString("large"));nf.add(o.getString("path"));
+                  }
+                }
+                final int next=pg+used;
+                h.post(()->{if(c!=cur)return;thumbs.addAll(nt);fulls.addAll(nf);adapter.notifyDataSetChanged();page=next;loading=false;
                   status.setText(thumbs.size()+" wallpapers • යටට scroll කරපන්, තව එනවා 👇");});
               }catch(Exception e){h.post(()->{loading=false;status.setText("❌ Error: "+e.getMessage());});}});
             }
