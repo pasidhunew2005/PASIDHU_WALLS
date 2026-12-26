@@ -101,4 +101,6 @@ jobs:
                 btn.setOnClickListener(v->load(c,btn));cats.addView(btn);if(selected==null){selected=btn;selected.setBackground(round(0xFF00E676,30));selected.setTextColor(Color.BLACK);}}
               hs.addView(cats);root.addView(hs);
               status=new TextView(this);status.setTextColor(0xFF9E9E9E);status.setTextSize(13);status.setPadding(dp(18),0,dp(18),dp(6));root.addView(status);
-              grid=new
+              grid=new      - run: gradle assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with: {name: PASIDHU-WALLS-APK, path: app/build/outputs/apk/debug/app-debug.apk}
