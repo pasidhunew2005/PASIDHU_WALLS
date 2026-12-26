@@ -46,61 +46,15 @@ jobs:
               </activity>
             </application>
           </manifest>
-          EOF
-          cat > app/src/main/java/com/pasidhu/walls/MainActivity.java <<'EOF'
+          EOF          cat > app/src/main/java/com/pasidhu/walls/MainActivity.java <<'EOF'
           package com.pasidhu.walls;
           import android.app.*;
-          import android.content.*;
           import android.graphics.*;
-          import android.graphics.drawable.*;
-          import android.net.Uri;
           import android.os.*;
-          import android.provider.MediaStore;
           import android.view.*;
           import android.widget.*;
-          import org.json.*;
           import java.io.*;
           import java.net.*;
           import java.util.*;
-          import java.util.concurrent.*;
           public class MainActivity extends Activity {
-            GridView grid; TextView status; Button selected; Ad adapter;
-            ArrayList<String> thumbs=new ArrayList<>(), fulls=new ArrayList<>();
-            ExecutorService ex=Executors.newFixedThreadPool(6);
-            Handler h=new Handler(Looper.getMainLooper());
-            Bitmap current; String[] cur; int page=1; boolean loading=false;
-            String[] BAN={"woman","women","girl","girls","female","model","portrait","people","person","face","cosplay","dress","skirt","bikini","sexy","actress","singer","idol"};
-            String[][] C={
-              {"🔥 All","+dark -anime -woman -girl","100"},
-              {"🌑 Dark","+dark +black -anime -woman -girl","100"},
-              {"🎌 Anime","anime","010"},
-              {"🚗 Cars","+car -anime -woman","100"},
-              {"🌿 Nature","+landscape -anime -woman -girl -people","100"},
-              {"⚫ AMOLED","+amoled -anime -woman -girl","100"},
-              {"🌌 Space","+galaxy -anime -woman","100"},
-              {"💜 Neon","+neon -anime -woman -girl","100"},
-              {"🦸 Marvel","+marvel -anime","100"},
-              {"⚽ Football","+football -anime","100"}};
-            protected void onCreate(Bundle b){super.onCreate(b);showHome();load(C[0],null);}
-            int dp(int v){return (int)(v*getResources().getDisplayMetrics().density);}
-            GradientDrawable round(int color,int r){GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(dp(r));return g;}
-            void showHome(){
-              LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(0xFF0A0A0A);
-              LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);head.setPadding(dp(16),dp(20),dp(16),dp(10));
-              TextView dpv=new TextView(this);dpv.setText("P");dpv.setTextSize(30);dpv.setTypeface(null,Typeface.BOLD);dpv.setTextColor(Color.BLACK);dpv.setGravity(Gravity.CENTER);
-              GradientDrawable circle=new GradientDrawable();circle.setShape(GradientDrawable.OVAL);circle.setColor(0xFF00E676);circle.setStroke(dp(3),0xFF00B248);dpv.setBackground(circle);
-              head.addView(dpv,new LinearLayout.LayoutParams(dp(62),dp(62)));
-              LinearLayout tt=new LinearLayout(this);tt.setOrientation(LinearLayout.VERTICAL);tt.setPadding(dp(14),0,0,0);
-              TextView t1=new TextView(this);t1.setText("PASIDHU WALLS");t1.setTextColor(Color.WHITE);t1.setTextSize(23);t1.setTypeface(null,Typeface.BOLD);tt.addView(t1);
-              TextView t2=new TextView(this);t2.setText("HD Wallpapers • by Pasidhu 🔥");t2.setTextColor(0xFF00E676);t2.setTextSize(13);tt.addView(t2);
-              head.addView(tt);root.addView(head);
-              HorizontalScrollView hs=new HorizontalScrollView(this);hs.setHorizontalScrollBarEnabled(false);
-              LinearLayout cats=new LinearLayout(this);cats.setPadding(dp(12),dp(4),dp(12),dp(10));
-              for(String[] c:C){Button btn=new Button(this);btn.setText(c[0]);btn.setTextColor(Color.WHITE);btn.setAllCaps(false);btn.setBackground(round(0xFF1E1E1E,30));
-                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(44));lp.setMargins(dp(4),0,dp(4),0);btn.setLayoutParams(lp);
-                btn.setOnClickListener(v->load(c,btn));cats.addView(btn);if(selected==null){selected=btn;selected.setBackground(round(0xFF00E676,30));selected.setTextColor(Color.BLACK);}}
-              hs.addView(cats);root.addView(hs);
-              status=new TextView(this);status.setTextColor(0xFF9E9E9E);status.setTextSize(13);status.setPadding(dp(18),0,dp(18),dp(6));root.addView(status);
-              grid=new      - run: gradle assembleDebug --stacktrace
-      - uses: actions/upload-artifact@v4
-        with: {name: PASIDHU-WALLS-APK, path: app/build/outputs/apk/debug/app-debug.apk}
+            GridView grid; ArrayList<String
